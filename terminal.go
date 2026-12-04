@@ -45,7 +45,7 @@ func (b *browser) openDir(dir, focus string) error {
 	b.dir = dir
 	b.entries = nil
 	b.list.Clear()
-	for col, label := range []string{"File", "Title", "Author"} {
+	for col, label := range []string{"File", "Size", "Title", "Author"} {
 		b.list.SetCell(0, col, tview.NewTableCell(label).SetSelectable(false).SetTextColor(tcell.ColorAqua))
 	}
 	selected := 1
@@ -64,8 +64,8 @@ func (b *browser) openDir(dir, focus string) error {
 				detail = "Loading…"
 			}
 			row := len(b.entries)
-			for col, value := range []string{fmt.Sprintf("%-5s  %s", kind, tview.Escape(entry.Name())), detail, ""} {
-				b.list.SetCell(row, col, tview.NewTableCell(value).SetMaxWidth([]int{34, 24, 20}[col]).SetExpansion(1))
+			for col, value := range []string{fmt.Sprintf("%-5s  %s", kind, tview.Escape(entry.Name())), "", detail, ""} {
+				b.list.SetCell(row, col, tview.NewTableCell(value).SetMaxWidth([]int{34, 10, 24, 20}[col]).SetExpansion(1))
 			}
 			if entry.Name() == focus {
 				selected = row
@@ -78,6 +78,20 @@ func (b *browser) openDir(dir, focus string) error {
 	return nil
 }
 
+func formatSize(bytes int64) string {
+	if bytes < 1024 {
+		return fmt.Sprintf("%d B", bytes)
+	}
+	value := float64(bytes)
+	for _, unit := range []string{"KiB", "MiB", "GiB", "TiB", "PiB", "EiB"} {
+		value /= 1024
+		if value < 1024 {
+			return fmt.Sprintf("%.1f %s", value, unit)
+		}
+	}
+	return fmt.Sprintf("%d B", bytes)
+}
+
 func (b *browser) loadMetadata(dir string, entries []os.DirEntry, scan chan struct{}) {
 	for i, entry := range entries {
 		if entry.IsDir() {
@@ -87,6 +101,10 @@ func (b *browser) loadMetadata(dir string, entries []os.DirEntry, scan chan stru
 		case <-scan:
 			return
 		default:
+		}
+		size := "—"
+		if info, err := entry.Info(); err == nil {
+			size = formatSize(info.Size())
 		}
 		tags, err := probe(filepath.Join(dir, entry.Name()))
 		title, author := "Metadata unavailable", ""
@@ -106,8 +124,9 @@ func (b *browser) loadMetadata(dir string, entries []os.DirEntry, scan chan stru
 		}
 		b.app.QueueUpdateDraw(func() {
 			if b.scan == scan {
-				b.list.GetCell(i+1, 1).SetText(title)
-				b.list.GetCell(i+1, 2).SetText(author)
+				b.list.GetCell(i+1, 1).SetText(size)
+				b.list.GetCell(i+1, 2).SetText(title)
+				b.list.GetCell(i+1, 3).SetText(author)
 			}
 		})
 	}

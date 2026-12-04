@@ -1,6 +1,6 @@
 # go-mus-files-editor
 
-Browse folders and edit metadata in MP3 and MP4 files from the terminal. The browser lists filenames immediately and fills in the Title and Author columns as it reads each file.
+Browse folders and edit metadata in MP3 and MP4 files from the terminal. The browser lists filenames immediately and fills in the Size, Title, and Author columns as it reads each file.
 
 ## Run
 
